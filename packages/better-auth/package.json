@@ -1,0 +1,35 @@
+{
+  "name": "@regionauth/better-auth",
+  "version": "0.1.0",
+  "description": "Better Auth plugin for RegionAuth enterprise SAML and SCIM",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --dts --sourcemap --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@regionauth/nextjs": "workspace:^",
+    "zod": "^4.1.13"
+  },
+  "peerDependencies": {
+    "better-auth": "^1.7.28"
+  },
+  "devDependencies": {
+    "better-auth": "^1.7.28",
+    "tsup": "^8.5.1"
+  }
+}
