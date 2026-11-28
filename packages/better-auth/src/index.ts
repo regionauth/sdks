@@ -42,13 +42,6 @@ function getClient(options: RegionAuthPluginOptions): RegionAuthClient {
   throw new TypeError("RegionAuth requires client or clientOptions");
 }
 
-function requireRequest(request: Request | undefined): Request {
-  if (!request) {
-    throw new TypeError("RegionAuth endpoints require an HTTP request");
-  }
-  return request;
-}
-
 const authorizeBody = z.object({
   domain: z.string().min(1),
   state: z.string().min(1).optional(),
@@ -72,6 +65,7 @@ export function regionAuth(
 
   return {
     id: "regionauth",
+    version: "0.1.0",
     endpoints: {
       regionAuthAuthorize: createAuthEndpoint(
         "/regionauth/authorize",
@@ -94,13 +88,17 @@ export function regionAuth(
         {
           method: "GET",
           query: callbackQuery,
+          requireRequest: true,
+          metadata: {
+            scope: "http",
+            noStore: true,
+          },
         },
         async (ctx) => {
-          const request = requireRequest(ctx.request);
           const result = await client.exchange(ctx.query.code);
           await options.onSamlUser(result, {
             state: ctx.query.state,
-            request,
+            request: ctx.request,
           });
           return ctx.json(result);
         },
@@ -109,14 +107,20 @@ export function regionAuth(
         "/regionauth/webhook",
         {
           method: "POST",
+          requireRequest: true,
+          disableBody: true,
+          metadata: {
+            scope: "http",
+            noStore: true,
+            allowedMediaTypes: ["application/json"],
+          },
         },
         async (ctx) => {
-          const request = requireRequest(ctx.request);
           const event = await constructScimWebhookEvent(
-            request,
+            ctx.request,
             options.webhookSecret,
           );
-          await options.onScimEvent(event, { request });
+          await options.onScimEvent(event, { request: ctx.request });
           return ctx.json({ received: true });
         },
       ),
