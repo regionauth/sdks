@@ -165,8 +165,57 @@ export function serverRedirectToIdp(ssoUrl: string): Response {
   return Response.redirect(assertHttpsSsoUrl(ssoUrl), 302);
 }
 
-function assertSafeSuccessRedirect(location: string): string {
-  if (location.startsWith("/") && !location.startsWith("//")) return location;
+function hasUnsafeRedirectCharacters(value: string): boolean {
+  if (value.includes("\\")) return true;
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code < 32 || code === 127) return true;
+  }
+  return false;
+}
+
+/**
+ * Resolve a post-login redirect against the current request.
+ * Relative paths must stay on the same origin. Absolute targets must be HTTPS,
+ * except loopback HTTP for local development. Protocol-relative, backslash,
+ * and control-character targets are rejected. The returned value is absolute
+ * so runtimes that reject relative Location values can issue the redirect.
+ */
+export function resolveSafeSuccessRedirect(
+  location: string,
+  requestUrl: string,
+): string {
+  if (!location || location.length > 4096 || hasUnsafeRedirectCharacters(location)) {
+    throw new UnsafeSsoUrlError("Redirect target is not allowed");
+  }
+  let decoded = location;
+  try {
+    decoded = decodeURIComponent(location);
+  } catch {
+    throw new UnsafeSsoUrlError("Redirect target is not allowed");
+  }
+  if (hasUnsafeRedirectCharacters(decoded) || decoded.startsWith("//") || location.startsWith("//")) {
+    throw new UnsafeSsoUrlError("Redirect target is not allowed");
+  }
+
+  const base = new URL(requestUrl);
+  if (location.startsWith("/")) {
+    let resolved: URL;
+    try {
+      resolved = new URL(location, base);
+    } catch {
+      throw new UnsafeSsoUrlError("Redirect target is not allowed");
+    }
+    if (
+      resolved.origin !== base.origin ||
+      resolved.username ||
+      resolved.password
+    ) {
+      throw new UnsafeSsoUrlError("Redirect target is not allowed");
+    }
+    return resolved.toString();
+  }
+
   return assertHttpsSsoUrl(location);
 }
 
@@ -422,7 +471,13 @@ export function createRegionAuthRouteHandlers(
         typeof options.successRedirect === "string"
           ? options.successRedirect
           : await options.successRedirect(result, { state, request });
-      return Response.redirect(assertSafeSuccessRedirect(location), 303);
+      let safeLocation: string;
+      try {
+        safeLocation = resolveSafeSuccessRedirect(location, request.url);
+      } catch {
+        return Response.json({ error: "unsafe_redirect" }, { status: 400 });
+      }
+      return Response.redirect(safeLocation, 303);
     },
     webhook: async (request: Request): Promise<Response> => {
       const event = await constructScimWebhookEvent(

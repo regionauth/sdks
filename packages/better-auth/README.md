@@ -40,4 +40,8 @@ export const auth = betterAuth({
 
 Users are linked by `enterpriseOrgId`, `connectionId`, and the immutable `user.id`. Email alone does not link or merge accounts. See `MIGRATION.md`.
 
+`onSamlUser` receives the linked application user as `context.user`. Sign in that user and return its id. A handler that looks the account up by email and signs in a different user is refused with `email_only_takeover_refused`.
+
+This public package is `0.2.1`. The monorepo `@regionauth/better-auth` package is a separate `0.2.0` implementation that creates the session for the linked user itself. The monorepo `@regionauth/nextjs` package remains `0.1.0` and does not implement success redirects.
+
 `POST /regionauth/authorize` returns an HTTPS `ssoUrl`. Prefer a server-side redirect after that validation.

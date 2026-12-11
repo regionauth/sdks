@@ -1,6 +1,6 @@
 {
   "name": "@regionauth/nextjs",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Region-aware SAML and SCIM helpers for Next.js",
   "license": "MIT",
   "type": "module",

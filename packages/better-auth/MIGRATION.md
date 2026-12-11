@@ -21,4 +21,8 @@ On the first login after this change:
 
 Store each identity link with a unique constraint on `enterpriseOrgId`, `connectionId`, and the immutable subject id. If a concurrent first login already linked that identity, the later login uses the user already bound to it.
 
+## Sign-in
+
+`onSamlUser` must sign in `context.user` and return that user's id. Returning nothing, or returning a user found only by email, is refused.
+
 This package is not published by the reconciliation branch.

@@ -42,6 +42,44 @@ export class IdentityLinkRequiredError extends Error {
   }
 }
 
+export class EmailOnlyTakeoverError extends Error {
+  readonly code = "email_only_takeover_refused" as const;
+  constructor() {
+    super("SSO sign-in must use the user linked by organization, connection, and immutable subject");
+    this.name = "EmailOnlyTakeoverError";
+  }
+}
+
+export type LinkedApplicationUser = { id: string; email: string };
+
+export type SamlSignInResult =
+  | void
+  | string
+  | { id?: string; userId?: string; user?: { id?: string } };
+
+function signedInUserId(value: SamlSignInResult): string | null {
+  if (typeof value === "string" && value) return value;
+  if (!value || typeof value !== "object") return null;
+  if (typeof value.id === "string" && value.id) return value.id;
+  if (typeof value.userId === "string" && value.userId) return value.userId;
+  if (typeof value.user?.id === "string" && value.user.id) return value.user.id;
+  return null;
+}
+
+/**
+ * The plugin signs in the linked application user. An email-only lookup that
+ * returns a different user is refused.
+ */
+export function assertSignedInLinkedUser(
+  linked: LinkedApplicationUser,
+  handlerResult: SamlSignInResult,
+): void {
+  const signedIn = signedInUserId(handlerResult);
+  if (!signedIn || signedIn !== linked.id) {
+    throw new EmailOnlyTakeoverError();
+  }
+}
+
 /**
  * Link an SSO login by organization, connection, and immutable subject.
  * Email is not a linking key. A legacy candidate is used only when the adapter
@@ -109,10 +147,19 @@ export type RegionAuthPluginOptions = {
    * When omitted, the callback fails closed with identity_link_required.
    */
   identityAdapter?: IdentityAdapter;
+  /**
+   * Establish the application session for `context.user`, the user linked by
+   * organization, connection, and immutable subject. Return that user's id.
+   * Looking the account up by email and signing in a different user is refused.
+   */
   onSamlUser(
     result: SamlExchangeResult,
-    context: { state: string | undefined; request: Request },
-  ): void | Promise<void>;
+    context: {
+      state: string | undefined;
+      request: Request;
+      user: LinkedApplicationUser;
+    },
+  ): SamlSignInResult | Promise<SamlSignInResult>;
   onScimEvent(
     event: ScimWebhookEvent,
     context: { request: Request },
@@ -151,7 +198,7 @@ export function regionAuth(
 
   return {
     id: "regionauth",
-    version: "0.2.0",
+    version: "0.2.1",
     endpoints: {
       regionAuthAuthorize: createAuthEndpoint(
         "/regionauth/authorize",
@@ -190,19 +237,32 @@ export function regionAuth(
         },
         async (ctx) => {
           const result = await client.exchange(ctx.query.code);
+          let linked: LinkedApplicationUser;
           try {
-            await linkSamlIdentity(options.identityAdapter, result);
+            linked = await linkSamlIdentity(options.identityAdapter, result);
           } catch (err) {
             if (err instanceof IdentityLinkRequiredError) {
               return ctx.json({ error: "identity_link_required" }, { status: 400 });
             }
             throw err;
           }
-          await options.onSamlUser(result, {
-            state: ctx.query.state,
-            request: ctx.request,
-          });
-          return ctx.json(result);
+          try {
+            const signedIn = await options.onSamlUser(result, {
+              state: ctx.query.state,
+              request: ctx.request,
+              user: linked,
+            });
+            assertSignedInLinkedUser(linked, signedIn);
+          } catch (err) {
+            if (err instanceof EmailOnlyTakeoverError) {
+              return ctx.json(
+                { error: "email_only_takeover_refused" },
+                { status: 403 },
+              );
+            }
+            throw err;
+          }
+          return ctx.json({ ...result, linkedUserId: linked.id });
         },
       ),
       regionAuthWebhook: createAuthEndpoint(

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- Pass the linked application user to `onSamlUser` as `context.user`.
+- Require the handler to sign in that user and return its id.
+- Refuse email-only takeover in the plugin callback with `email_only_takeover_refused`.
+- This public package is distinct from the monorepo `@regionauth/better-auth` `0.2.0` implementation, which creates the session for the linked user itself.
+
 ## 0.2.0
 
 - Link SSO users by `enterpriseOrgId`, `connectionId`, and the immutable subject id.
