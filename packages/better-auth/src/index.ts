@@ -2,6 +2,7 @@ import type { BetterAuthPlugin } from "better-auth";
 import { createAuthEndpoint } from "better-auth/api";
 import { z } from "zod";
 import {
+  assertHttpsSsoUrl,
   constructScimWebhookEvent,
   createRegionAuthClient,
   type RegionAuthClient,
@@ -9,6 +10,86 @@ import {
   type SamlExchangeResult,
   type ScimWebhookEvent,
 } from "@regionauth/nextjs";
+
+export type IdentityLinkKey = {
+  enterpriseOrgId: string;
+  connectionId: string;
+  subjectId: string;
+};
+
+export type IdentityAdapter = {
+  findUserByEmail?: (email: string) => Promise<{ id: string; email: string } | null>;
+  findUserByIdentity: (
+    key: IdentityLinkKey,
+  ) => Promise<{ id: string; email: string } | null>;
+  linkIdentity: (userId: string, key: IdentityLinkKey) => Promise<void>;
+  findLegacyMigrationCandidate?: (
+    key: IdentityLinkKey,
+    email: string,
+  ) => Promise<{ id: string; email: string } | null>;
+  createUser: (input: {
+    email: string;
+    name: string;
+    emailVerified: boolean;
+  }) => Promise<{ id: string; email: string }>;
+};
+
+export class IdentityLinkRequiredError extends Error {
+  readonly code = "identity_link_required" as const;
+  constructor() {
+    super("SSO users must be linked by organization, connection, and immutable subject");
+    this.name = "IdentityLinkRequiredError";
+  }
+}
+
+/**
+ * Link an SSO login by organization, connection, and immutable subject.
+ * Email is not a linking key. A legacy candidate is used only when the adapter
+ * returns one for the same organization and connection.
+ */
+export async function linkSamlIdentity(
+  adapter: IdentityAdapter | undefined,
+  result: SamlExchangeResult,
+): Promise<{ id: string; email: string }> {
+  if (!adapter?.findUserByIdentity || !adapter.linkIdentity) {
+    throw new IdentityLinkRequiredError();
+  }
+  if (!result.enterpriseOrgId || !result.connectionId || !result.user.id) {
+    throw new IdentityLinkRequiredError();
+  }
+  const key: IdentityLinkKey = {
+    enterpriseOrgId: result.enterpriseOrgId,
+    connectionId: result.connectionId,
+    subjectId: result.user.id,
+  };
+  const existing = await adapter.findUserByIdentity(key);
+  if (existing) return existing;
+
+  if (adapter.findLegacyMigrationCandidate) {
+    const legacy = await adapter.findLegacyMigrationCandidate(key, result.user.email);
+    if (legacy) {
+      await adapter.linkIdentity(legacy.id, key);
+      return legacy;
+    }
+  }
+
+  const name =
+    [result.user.firstName, result.user.lastName].filter(Boolean).join(" ") ||
+    result.user.email;
+  const created = await adapter.createUser({
+    email: result.user.email,
+    name,
+    emailVerified: true,
+  });
+  try {
+    await adapter.linkIdentity(created.id, key);
+    return created;
+  } catch (err) {
+    const winner = await adapter.findUserByIdentity(key);
+    if (!winner) throw err;
+    return winner;
+  }
+}
 
 export type RegionAuthPluginOptions = {
   /**
@@ -23,6 +104,11 @@ export type RegionAuthPluginOptions = {
    * Persist/link the enterprise identity and establish a session using your
    * application's Better Auth user model.
    */
+  /**
+   * Application-owned identity store. Email lookup must not link SSO accounts.
+   * When omitted, the callback fails closed with identity_link_required.
+   */
+  identityAdapter?: IdentityAdapter;
   onSamlUser(
     result: SamlExchangeResult,
     context: { state: string | undefined; request: Request },
@@ -65,7 +151,7 @@ export function regionAuth(
 
   return {
     id: "regionauth",
-    version: "0.1.0",
+    version: "0.2.0",
     endpoints: {
       regionAuthAuthorize: createAuthEndpoint(
         "/regionauth/authorize",
@@ -80,7 +166,15 @@ export function regionAuth(
             redirectUri: options.callbackUrl,
             state,
           });
-          return ctx.json({ ...authorization, state });
+          try {
+            return ctx.json({
+              ...authorization,
+              ssoUrl: assertHttpsSsoUrl(authorization.ssoUrl),
+              state,
+            });
+          } catch {
+            return ctx.json({ error: "unsafe_sso_url" }, { status: 502 });
+          }
         },
       ),
       regionAuthCallback: createAuthEndpoint(
@@ -96,6 +190,14 @@ export function regionAuth(
         },
         async (ctx) => {
           const result = await client.exchange(ctx.query.code);
+          try {
+            await linkSamlIdentity(options.identityAdapter, result);
+          } catch (err) {
+            if (err instanceof IdentityLinkRequiredError) {
+              return ctx.json({ error: "identity_link_required" }, { status: 400 });
+            }
+            throw err;
+          }
           await options.onSamlUser(result, {
             state: ctx.query.state,
             request: ctx.request,

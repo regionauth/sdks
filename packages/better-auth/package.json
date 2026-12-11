@@ -1,6 +1,6 @@
 {
   "name": "@regionauth/better-auth",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Better Auth plugin for RegionAuth enterprise SAML and SCIM",
   "license": "MIT",
   "type": "module",
@@ -15,7 +15,7 @@
       "require": "./dist/index.cjs"
     }
   },
-  "files": ["dist"],
+  "files": ["dist", "README.md", "MIGRATION.md", "CHANGELOG.md"],
   "scripts": {
     "build": "tsup src/index.ts --format esm,cjs --dts --sourcemap --clean",
     "typecheck": "tsc --noEmit",
