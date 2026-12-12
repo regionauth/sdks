@@ -5,7 +5,7 @@ Better Auth plugin that brokers enterprise SSO through a region-pinned RegionAut
 ## Install
 
 ```bash
-pnpm add @regionauth/better-auth better-auth
+pnpm add @regionauth/better-auth@0.2.1 @regionauth/nextjs@0.2.1 better-auth@1.7.28
 ```
 
 This reconciliation branch is not published.

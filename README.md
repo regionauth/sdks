@@ -9,16 +9,20 @@ polyfills.
 
 | Package | Version | Use it for |
 | --- | --- | --- |
-| `@regionauth/nextjs` | `0.1.0` | Regional client, App Router handlers, and verified SCIM webhooks |
-| `@regionauth/better-auth` | `0.1.0` | Better Auth authorize, callback, and webhook endpoints |
+| `@regionauth/nextjs` | `0.2.1` | Regional client, App Router handlers, and verified SCIM webhooks |
+| `@regionauth/better-auth` | `0.2.1` | Better Auth authorize, callback, and webhook endpoints |
+
+These candidate versions are unpublished. npm currently serves `0.1.0`. Do not install `0.1.0` and then copy a `0.2.1` example. `0.1.0` does not provide `identityAdapter`, and it is not recommended for a new production integration unless the application implements persistence, session creation, and redirect checks itself.
 
 ## 15-minute Next.js setup
 
 Install the SDK:
 
 ```bash
-pnpm add @regionauth/nextjs
+pnpm add @regionauth/nextjs@0.2.1
 ```
+
+`0.2.1` is not on npm yet. This command is the candidate pin for a future publication. Until that publication is approved, do not treat the command as an available install.
 
 Create a server-only client:
 
@@ -43,9 +47,11 @@ export const handlers = createRegionAuthRouteHandlers({
   client: regionAuth,
   callbackUrl: `${process.env.APP_URL}/api/regionauth/callback`,
   webhookSecret: process.env.REGIONAUTH_WEBHOOK_SECRET!,
-  async onSamlUser({ user, enterpriseOrgId }) {
-    // Upsert user by user.email and attach enterpriseOrgId in your database.
-    console.info("SAML user", user.email, enterpriseOrgId);
+  async onSamlUser(result) {
+    const key = `${result.enterpriseOrgId}:${result.connectionId}:${result.user.id}`;
+    // Persist this identity key in the application database.
+    // Do not link or sign in an account by email alone.
+    return key;
   },
   async onScimEvent(event) {
     // This switch is exhaustive over the verified event union.
@@ -104,8 +110,10 @@ and only then parses the strict SCIM event union.
 Install the plugin beside Better Auth:
 
 ```bash
-pnpm add better-auth @regionauth/better-auth
+pnpm add better-auth@1.7.28 @regionauth/better-auth@0.2.1 @regionauth/nextjs@0.2.1
 ```
+
+`0.2.1` is unpublished. The example below is the candidate contract, not the published `0.1.0` plugin.
 
 ```ts
 // auth.ts
@@ -120,12 +128,27 @@ export const auth = betterAuth({
       webhookSecret: process.env.REGIONAUTH_WEBHOOK_SECRET!,
       clientOptions: {
         apiKey: process.env.REGIONAUTH_API_KEY!,
-        region: "eu-central-1",
+        region: "ap-southeast-1",
       },
-      async onSamlUser({ user, enterpriseOrgId }) {
-        // Link/upsert the profile using your Better Auth adapter and establish
-        // the application session according to your account-linking policy.
-        console.info(user.email, enterpriseOrgId);
+      identityAdapter: {
+        async findUserByIdentity(key) {
+          // Look up the application user by organization, connection, and subject.
+          void key;
+          return null;
+        },
+        async linkIdentity(userId, key) {
+          // Store the identity key on that application user. Do not link by email.
+          void userId;
+          void key;
+        },
+        async createUser(input) {
+          // Create the application user after the identity lookup misses.
+          return { id: "usr_example", email: input.email };
+        },
+      },
+      async onSamlUser(_result, context) {
+        // Create the application session for context.user.id and return that id.
+        return { userId: context.user.id };
       },
       async onScimEvent(event) {
         // Provision, update, or deactivate your application's users/groups.
