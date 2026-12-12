@@ -50,6 +50,7 @@ export const handlers = createRegionAuthRouteHandlers({
   async onSamlUser(result) {
     const key = `${result.enterpriseOrgId}:${result.connectionId}:${result.user.id}`;
     // Persist this identity key in the application database.
+    // Create the application session for that linked user.
     // Do not link or sign in an account by email alone.
     return key;
   },
@@ -69,6 +70,8 @@ export const handlers = createRegionAuthRouteHandlers({
   successRedirect: "/dashboard",
 });
 ```
+
+`successRedirect` must stay on the application origin. A relative path is resolved against the callback request. An absolute URL on another origin, including HTTPS, is rejected with `unsafe_redirect`.
 
 ```ts
 // app/api/regionauth/authorize/route.ts
@@ -147,7 +150,8 @@ export const auth = betterAuth({
         },
       },
       async onSamlUser(_result, context) {
-        // Create the application session for context.user.id and return that id.
+        // Create the application session for context.user.id, then return that id.
+        // The plugin checks the returned id. It does not inspect the session cookie.
         return { userId: context.user.id };
       },
       async onScimEvent(event) {
@@ -166,8 +170,11 @@ The plugin uses Better Auth's public `BetterAuthPlugin` and
 - `GET /api/auth/regionauth/callback`
 - `POST /api/auth/regionauth/webhook`
 
-`onSamlUser` deliberately owns user linking and session policy: the plugin
-does not guess how your Better Auth schema maps enterprise identities.
+`identityAdapter` links the SSO user by organization, connection, and immutable
+subject. `onSamlUser` creates the application session for `context.user` and
+returns that user's id. The plugin refuses a missing or different id. It does
+not inspect the session cookie, and it does not guess how the Better Auth
+schema stores that session.
 
 ## Use the regional client directly
 

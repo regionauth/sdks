@@ -174,12 +174,25 @@ function hasUnsafeRedirectCharacters(value: string): boolean {
   return false;
 }
 
+function isLoopbackHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return host === "localhost" || host === "127.0.0.1" || host === "::1";
+}
+
+function assertSuccessRedirectProtocol(url: URL): void {
+  if (url.protocol === "https:") return;
+  if (url.protocol === "http:" && isLoopbackHost(url.hostname)) return;
+  throw new UnsafeSsoUrlError("Redirect target is not allowed");
+}
+
 /**
  * Resolve a post-login redirect against the current request.
- * Relative paths must stay on the same origin. Absolute targets must be HTTPS,
- * except loopback HTTP for local development. Protocol-relative, backslash,
- * and control-character targets are rejected. The returned value is absolute
- * so runtimes that reject relative Location values can issue the redirect.
+ * The resolved target must stay on the application origin. Relative paths
+ * and absolute same-origin URLs are accepted. Absolute targets on another
+ * origin are rejected, including HTTPS. Protocol-relative, backslash, and
+ * control-character targets are rejected. HTTPS is required except for
+ * loopback HTTP in local development. The returned value is absolute so
+ * runtimes that reject relative Location values can issue the redirect.
  */
 export function resolveSafeSuccessRedirect(
   location: string,
@@ -199,24 +212,23 @@ export function resolveSafeSuccessRedirect(
   }
 
   const base = new URL(requestUrl);
-  if (location.startsWith("/")) {
-    let resolved: URL;
-    try {
-      resolved = new URL(location, base);
-    } catch {
-      throw new UnsafeSsoUrlError("Redirect target is not allowed");
-    }
-    if (
-      resolved.origin !== base.origin ||
-      resolved.username ||
-      resolved.password
-    ) {
-      throw new UnsafeSsoUrlError("Redirect target is not allowed");
-    }
-    return resolved.toString();
+  let resolved: URL;
+  try {
+    resolved = location.startsWith("/")
+      ? new URL(location, base)
+      : new URL(location);
+  } catch {
+    throw new UnsafeSsoUrlError("Redirect target is not allowed");
   }
-
-  return assertHttpsSsoUrl(location);
+  if (
+    resolved.origin !== base.origin ||
+    resolved.username ||
+    resolved.password
+  ) {
+    throw new UnsafeSsoUrlError("Redirect target is not allowed");
+  }
+  assertSuccessRedirectProtocol(resolved);
+  return resolved.toString();
 }
 
 export function createRegionAuthClient(

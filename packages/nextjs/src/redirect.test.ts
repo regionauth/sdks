@@ -52,10 +52,30 @@ describe("success redirect validation", () => {
     expect(() => resolveSafeSuccessRedirect("/\n/evil.com", requestUrl)).toThrow(
       UnsafeSsoUrlError,
     );
-    expect(() => resolveSafeSuccessRedirect("https://evil.example/ok", requestUrl)).not.toThrow();
+    expect(() => resolveSafeSuccessRedirect("https://evil.example/ok", requestUrl)).toThrow(
+      UnsafeSsoUrlError,
+    );
     expect(() => resolveSafeSuccessRedirect("http://evil.example/ok", requestUrl)).toThrow(
       UnsafeSsoUrlError,
     );
+  });
+
+  it("accepts an absolute same-origin HTTPS redirect and rejects a foreign HTTPS origin", () => {
+    expect(
+      resolveSafeSuccessRedirect("https://app.example.com/dashboard", requestUrl),
+    ).toBe("https://app.example.com/dashboard");
+    expect(() =>
+      resolveSafeSuccessRedirect("https://other.example.com/dashboard", requestUrl),
+    ).toThrow(UnsafeSsoUrlError);
+  });
+
+  it("accepts a same-origin loopback HTTP redirect for local development", () => {
+    expect(
+      resolveSafeSuccessRedirect(
+        "http://127.0.0.1:3000/dashboard",
+        "http://127.0.0.1:3000/api/auth/callback?code=abc",
+      ),
+    ).toBe("http://127.0.0.1:3000/dashboard");
   });
 
   it("redirects a safe relative path to an absolute same-origin URL", async () => {
@@ -118,6 +138,40 @@ describe("success redirect validation", () => {
       onSamlUser: async () => undefined,
       onScimEvent: async () => undefined,
       successRedirect: "/\\evil.com",
+    });
+    const response = await handlers.callback(
+      new Request("https://app.example.com/api/auth/callback?code=abc&state=s"),
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "unsafe_redirect" });
+  });
+
+  it("rejects a foreign HTTPS success redirect on the callback", async () => {
+    const handlers = createRegionAuthRouteHandlers({
+      client: {
+        region: "ap-southeast-1",
+        baseUrl: "https://sg.regionauth.com",
+        authorize: async () => ({
+          ssoUrl: "https://idp.example/sso",
+          requestId: "req_1",
+        }),
+        exchange: async () => ({
+          user: {
+            id: "usr_1",
+            email: "ada@example.com",
+            firstName: "Ada",
+            lastName: "Lovelace",
+            groups: [],
+          },
+          enterpriseOrgId: "org_1",
+          connectionId: "saml_1",
+        }),
+      },
+      webhookSecret: "whsec_test",
+      callbackUrl: "https://app.example.com/api/auth/callback",
+      onSamlUser: async () => undefined,
+      onScimEvent: async () => undefined,
+      successRedirect: "https://evil.example/steal",
     });
     const response = await handlers.callback(
       new Request("https://app.example.com/api/auth/callback?code=abc&state=s"),

@@ -5,6 +5,7 @@
 - Resolve success redirects against the current request and redirect to the absolute URL.
 - Keep safe same-origin relative redirects working.
 - Reject protocol-relative, backslash, and control-character redirects, including `/\\evil.com` and `/<tab>/evil.com`.
+- Reject an absolute success redirect whose origin is not the application origin, including a foreign HTTPS URL.
 - This public package is distinct from the monorepo `@regionauth/nextjs` `0.1.0` package, which does not implement success redirects.
 
 ## 0.2.0

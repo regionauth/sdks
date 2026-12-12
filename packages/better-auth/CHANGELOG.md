@@ -5,6 +5,7 @@
 - Pass the linked application user to `onSamlUser` as `context.user`.
 - Require the handler to sign in that user and return its id.
 - Refuse email-only takeover in the plugin callback with `email_only_takeover_refused`.
+- Document that the plugin checks the returned user id and does not inspect the application session cookie. The application must create that session for `context.user`.
 - This public package is distinct from the monorepo `@regionauth/better-auth` `0.2.0` implementation, which creates the session for the linked user itself.
 
 ## 0.2.0

@@ -144,4 +144,30 @@ describe("regionAuth callback identity binding", () => {
     expect(outcome.status).toBe(200);
     expect(outcome.body).toMatchObject({ linkedUserId: "usr_linked" });
   });
+
+  it("accepts a returned linked user id even when the handler sets no session cookie", async () => {
+    const adapter: IdentityAdapter = {
+      findUserByIdentity: async () => ({ id: "usr_linked", email: "ceo@victim.example" }),
+      linkIdentity: async () => undefined,
+      createUser: async (input) => ({ id: "usr_linked", email: input.email }),
+    };
+    const plugin = regionAuth({
+      callbackUrl: "https://app.example.com/api/auth/regionauth/callback",
+      webhookSecret: "whsec_test",
+      client: {
+        region: "eu-central-1",
+        baseUrl: "https://eu.regionauth.com",
+        authorize: vi.fn(),
+        exchange: vi.fn().mockResolvedValue(exchange),
+      },
+      identityAdapter: adapter,
+      onSamlUser: async (_result, context) => context.user.id,
+      onScimEvent: vi.fn(),
+    });
+
+    const endpoint = plugin.endpoints.regionAuthCallback as unknown as CallbackEndpoint;
+    const outcome = await invokeCallback(endpoint, jsonContext());
+    expect(outcome.status).toBe(200);
+    expect(outcome.body).toMatchObject({ linkedUserId: "usr_linked" });
+  });
 });
