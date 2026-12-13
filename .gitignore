@@ -1,5 +1,8 @@
 node_modules/
 dist/
+examples/better-auth-reference/package.json
+examples/better-auth-reference/package-lock.json
+examples/better-auth-reference/node_modules/
 *.tsbuildinfo
 .turbo/
 .DS_Store

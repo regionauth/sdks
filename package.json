@@ -7,7 +7,9 @@
   "scripts": {
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "pack:candidate": "node scripts/pack-candidate.mjs",
+    "test:reference": "node scripts/test-reference.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",
