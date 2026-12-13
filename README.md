@@ -9,17 +9,17 @@ polyfills.
 
 | Package | Version | Use it for |
 | --- | --- | --- |
-| `@regionauth/nextjs` | `0.2.1` | Regional client, App Router handlers, and verified SCIM webhooks |
-| `@regionauth/better-auth` | `0.2.1` | Better Auth authorize, callback, and webhook endpoints |
+| `@regionauth/nextjs` | `0.2.2` | Regional client, App Router handlers, and verified SCIM webhooks |
+| `@regionauth/better-auth` | `0.2.2` | Better Auth authorize, callback, and webhook endpoints |
 
-npm currently serves `0.2.1` for both packages. Do not install `0.1.0` and then copy a `0.2.1` example. `0.1.0` does not provide `identityAdapter`, and it is not recommended for a new production integration unless the application implements persistence, session creation, and redirect checks itself.
+These packages are `0.2.2`. Do not install `0.1.0` and then copy a `0.2.2` example. `0.1.0` does not provide `identityAdapter`, and it is not recommended for a new production integration unless the application implements persistence, session creation, and redirect checks itself.
 
 ## 15-minute Next.js setup
 
 Install the SDK:
 
 ```bash
-pnpm add @regionauth/nextjs@0.2.1
+pnpm add @regionauth/nextjs@0.2.2
 ```
 
 Create a server-only client:
@@ -111,10 +111,10 @@ and only then parses the strict SCIM event union.
 Install the plugin beside Better Auth:
 
 ```bash
-pnpm add better-auth@1.7.28 @regionauth/better-auth@0.2.1 @regionauth/nextjs@0.2.1
+pnpm add better-auth@1.7.28 @regionauth/better-auth@0.2.2 @regionauth/nextjs@0.2.2
 ```
 
-The example below is the published `0.2.1` plugin contract.
+The example below is the `0.2.2` plugin contract.
 
 ```ts
 // auth.ts

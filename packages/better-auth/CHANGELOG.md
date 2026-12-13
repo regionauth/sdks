@@ -3,9 +3,9 @@
 ## 0.2.2
 
 - Correct the published README so it no longer describes this package as unpublished.
-- Name the current published npm version `0.2.1` in the installation instructions.
+- Name `0.2.2` in the version wording and installation instructions.
 - Remove the stale unpublished notice from `MIGRATION.md`.
-- Documentation only. This patch does not change exports, runtime behavior, or the published `0.2.1` integration contract.
+- Documentation only. This patch does not change exports, runtime behavior, or the `0.2.2` integration contract.
 
 ## 0.2.1
 
