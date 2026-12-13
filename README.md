@@ -12,7 +12,7 @@ polyfills.
 | `@regionauth/nextjs` | `0.2.1` | Regional client, App Router handlers, and verified SCIM webhooks |
 | `@regionauth/better-auth` | `0.2.1` | Better Auth authorize, callback, and webhook endpoints |
 
-These candidate versions are unpublished. npm currently serves `0.1.0`. Do not install `0.1.0` and then copy a `0.2.1` example. `0.1.0` does not provide `identityAdapter`, and it is not recommended for a new production integration unless the application implements persistence, session creation, and redirect checks itself.
+npm currently serves `0.2.1` for both packages. Do not install `0.1.0` and then copy a `0.2.1` example. `0.1.0` does not provide `identityAdapter`, and it is not recommended for a new production integration unless the application implements persistence, session creation, and redirect checks itself.
 
 ## 15-minute Next.js setup
 
@@ -21,8 +21,6 @@ Install the SDK:
 ```bash
 pnpm add @regionauth/nextjs@0.2.1
 ```
-
-`0.2.1` is not on npm yet. This command is the candidate pin for a future publication. Until that publication is approved, do not treat the command as an available install.
 
 Create a server-only client:
 
@@ -116,7 +114,7 @@ Install the plugin beside Better Auth:
 pnpm add better-auth@1.7.28 @regionauth/better-auth@0.2.1 @regionauth/nextjs@0.2.1
 ```
 
-`0.2.1` is unpublished. The example below is the candidate contract, not the published `0.1.0` plugin.
+The example below is the published `0.2.1` plugin contract.
 
 ```ts
 // auth.ts

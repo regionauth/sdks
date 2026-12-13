@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2
+
+- Correct the published README so it no longer describes this package as unpublished.
+- Name the current published npm version `0.2.1` in the installation instructions.
+- Remove the stale unpublished notice from `MIGRATION.md`.
+- Documentation only. This patch does not change exports, runtime behavior, or the published `0.2.1` integration contract.
+
 ## 0.2.1
 
 - Pass the linked application user to `onSamlUser` as `context.user`.

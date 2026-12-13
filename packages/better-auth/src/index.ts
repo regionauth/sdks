@@ -198,7 +198,7 @@ export function regionAuth(
 
   return {
     id: "regionauth",
-    version: "0.2.1",
+    version: "0.2.2",
     endpoints: {
       regionAuthAuthorize: createAuthEndpoint(
         "/regionauth/authorize",

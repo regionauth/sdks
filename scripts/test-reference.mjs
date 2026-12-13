@@ -43,8 +43,8 @@ try {
     "npm",
     [
       "install",
-      join(packDir, "regionauth-nextjs-0.2.1.tgz"),
-      join(packDir, "regionauth-better-auth-0.2.1.tgz"),
+      join(packDir, "regionauth-nextjs-0.2.2.tgz"),
+      join(packDir, "regionauth-better-auth-0.2.2.tgz"),
       "better-auth@1.7.28",
     ],
     example,

@@ -50,8 +50,8 @@ try {
         throw new Error(`${name} is missing ${entry}`);
       }
     }
-    if (pkg.version !== "0.2.1") {
-      throw new Error(`${pkg.name} version is ${pkg.version}, expected 0.2.1`);
+    if (pkg.version !== "0.2.2") {
+      throw new Error(`${pkg.name} version is ${pkg.version}, expected 0.2.2`);
     }
     if (pkg.private === true) {
       throw new Error(`${pkg.name} is marked private`);
@@ -60,8 +60,8 @@ try {
     if (typeof dependency === "string" && dependency.includes("workspace:")) {
       throw new Error(`${pkg.name} still depends on ${dependency}`);
     }
-    if (pkg.name === "@regionauth/better-auth" && dependency !== "^0.2.1") {
-      throw new Error(`better-auth dependency is ${dependency}, expected ^0.2.1`);
+    if (pkg.name === "@regionauth/better-auth" && dependency !== "^0.2.2") {
+      throw new Error(`better-auth dependency is ${dependency}, expected ^0.2.2`);
     }
     console.log(`${pkg.name}@${pkg.version} ${sha256(tarball)} ${name}`);
   }
