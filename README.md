@@ -225,7 +225,11 @@ pnpm install
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm pack:candidate
+pnpm test:reference
 ```
+
+`pnpm pack:candidate` packs both packages with pnpm and rejects a tarball that still contains `workspace:`. `pnpm test:reference` installs those tarballs into the Better Auth reference and checks session identity after a successful callback and after a failed callback. The repository workflow `sdk-candidate` runs the same checks.
 
 Both packages build ESM, CommonJS, source maps, and TypeScript declarations
 with tsup.
