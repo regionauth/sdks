@@ -2,17 +2,15 @@
 
 Region-aware SAML and SCIM helpers for Next.js App Router handlers.
 
-This package is candidate `0.2.1`. It is unpublished. npm currently serves `@regionauth/nextjs@0.1.0`. Do not mix a `0.2.1` example with a `0.1.0` install.
+This package is `@regionauth/nextjs` `0.2.2`.
 
 This public package is distinct from the private monorepo `@regionauth/nextjs` `0.1.0` source in `regionauth/regionauth`. Publish only from an approved public SDK head in `regionauth/sdks`.
 
 ## Install
 
 ```bash
-pnpm add @regionauth/nextjs@0.2.1
+pnpm add @regionauth/nextjs@0.2.2
 ```
-
-`0.2.1` is not on npm until publication is approved.
 
 ## Usage
 

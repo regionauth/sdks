@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+- Correct the published README so it no longer describes this package as unpublished.
+- Name `0.2.2` in the version wording and installation instructions.
+- Documentation only. This patch does not change exports, runtime behavior, or dependencies.
+
 ## 0.2.1
 
 - Resolve success redirects against the current request and redirect to the absolute URL.

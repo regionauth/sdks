@@ -1,7 +1,7 @@
 # Better Auth reference integration
 
-This directory is the acceptance reference for the unpublished `0.2.1`
-candidate. It installs the packed candidate tarballs and `better-auth@1.7.28`,
+This directory is the acceptance reference for the repository packages.
+It installs the packed tarballs and `better-auth@1.7.28`,
 then checks session identity against a local RegionAuth mock.
 
 The plugin still creates no session and does not read the session cookie.

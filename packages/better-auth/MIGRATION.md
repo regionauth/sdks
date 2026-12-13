@@ -26,5 +26,3 @@ Store each identity link with a unique constraint on `enterpriseOrgId`, `connect
 `onSamlUser` must create the application session for `context.user` and return that user's id. Returning nothing, or returning a user found only by email, is refused.
 
 The plugin binds sign-in to the returned user id. It does not read the session cookie. The application remains responsible for creating that session before it returns the linked id.
-
-This package is unpublished until FD-010 is approved.
