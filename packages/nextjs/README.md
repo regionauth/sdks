@@ -2,14 +2,14 @@
 
 Region-aware SAML and SCIM helpers for Next.js App Router handlers.
 
-This package is `@regionauth/nextjs` `0.2.2`.
+Install the current npm `latest` (`0.2.1`). Do not pin unpublished versions.
 
 This public package is distinct from the private monorepo `@regionauth/nextjs` `0.1.0` source in `regionauth/regionauth`. Publish only from an approved public SDK head in `regionauth/sdks`.
 
 ## Install
 
 ```bash
-pnpm add @regionauth/nextjs@0.2.2
+pnpm add @regionauth/nextjs@0.2.1
 ```
 
 ## Usage
@@ -43,6 +43,10 @@ export const handlers = createRegionAuthRouteHandlers({
 ```
 
 `authorize` returns an HTTPS `ssoUrl`. Prefer `serverRedirectToIdp(ssoUrl)` so the browser is redirected by the server after validation.
+
+Singapore (`ap-southeast-1`) is the only live production data plane. Additional regions are not available to provision.
+
+Installing a package is not a finished integration. You still need API keys, identity persistence, session creation, and SCIM handling before SSO is production-ready.
 
 ## Success redirects
 
