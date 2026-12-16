@@ -9,17 +9,25 @@ polyfills.
 
 | Package | Version | Use it for |
 | --- | --- | --- |
-| `@regionauth/nextjs` | `0.2.2` | Regional client, App Router handlers, and verified SCIM webhooks |
-| `@regionauth/better-auth` | `0.2.2` | Better Auth authorize, callback, and webhook endpoints |
+| `@regionauth/nextjs` | `0.2.1` | Regional client, App Router handlers, and verified SCIM webhooks |
+| `@regionauth/better-auth` | `0.2.1` | Better Auth authorize, callback, and webhook endpoints |
 
-These packages are `0.2.2`. Do not install `0.1.0` and then copy a `0.2.2` example. `0.1.0` does not provide `identityAdapter`, and it is not recommended for a new production integration unless the application implements persistence, session creation, and redirect checks itself.
+Install the current npm `latest` (`0.2.1`). Do not pin unpublished versions.
+Do not install `0.1.0` and then copy a newer example. `0.1.0` does not provide
+`identityAdapter`, and it is not recommended for a new production integration
+unless the application implements persistence, session creation, and redirect
+checks itself.
 
-## 15-minute Next.js setup
+Installing a package is not a finished integration. You still need API keys,
+identity persistence, session creation, and SCIM handling before SSO is
+production-ready.
+
+## Next.js setup
 
 Install the SDK:
 
 ```bash
-pnpm add @regionauth/nextjs@0.2.2
+pnpm add @regionauth/nextjs@0.2.1
 ```
 
 Create a server-only client:
@@ -106,15 +114,15 @@ RegionAuth region. The webhook handler verifies the exact raw request body
 against `X-RegionAuth-Signature`, enforces a five-minute timestamp tolerance,
 and only then parses the strict SCIM event union.
 
-## 15-minute Better Auth setup
+## Better Auth setup
 
 Install the plugin beside Better Auth:
 
 ```bash
-pnpm add better-auth@1.7.28 @regionauth/better-auth@0.2.2 @regionauth/nextjs@0.2.2
+pnpm add better-auth@1.7.28 @regionauth/better-auth@0.2.1 @regionauth/nextjs@0.2.1
 ```
 
-The example below is the `0.2.2` plugin contract.
+The example below is the published `0.2.1` plugin contract.
 
 ```ts
 // auth.ts
@@ -193,13 +201,14 @@ const identity = await regionAuth.exchange("ra_code_...");
 ## Data residency and compliance
 
 Selecting a region fixes every SAML authorize/exchange call to that regional
-data-plane hostname.
+data-plane hostname. Singapore (`ap-southeast-1`) is the only live production
+data plane. Additional regions are not available to provision.
 
-| Region | Data location | Compliance alignment | Host |
-| --- | --- | --- | --- |
-| `ap-southeast-1` | Singapore | MAS TRM, PDPA | `sg.regionauth.com` |
-| `ap-south-1` | Mumbai | DPDP Act | `in.regionauth.com` |
-| `eu-central-1` | Frankfurt | GDPR | `eu.regionauth.com` |
+| Region | Data location | Status | Compliance alignment | Host |
+| --- | --- | --- | --- | --- |
+| `ap-southeast-1` | Singapore | Live | MAS TRM, PDPA | `sg.regionauth.com` |
+| `ap-south-1` | Mumbai | Not available to provision | DPDP Act | `in.regionauth.com` |
+| `eu-central-1` | Frankfurt | Not available to provision | GDPR | `eu.regionauth.com` |
 
 Compliance alignment is not legal advice. Your application remains
 responsible for retention, access controls, and downstream data handling.
