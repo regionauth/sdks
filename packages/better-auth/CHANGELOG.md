@@ -5,7 +5,9 @@
 - Correct the published README so it no longer describes this package as unpublished.
 - Name `0.2.2` in the version wording and installation instructions.
 - Remove the stale unpublished notice from `MIGRATION.md`.
-- Documentation only. This patch does not change exports, runtime behavior, or the `0.2.2` integration contract.
+- Record Singapore as the only live production data plane.
+- State that installing the package is not a finished integration.
+- Documentation only. This patch does not change exports, runtime behavior, or the `0.2.1` integration contract. The Better Auth plugin `version` field remains `0.2.1`.
 
 ## 0.2.1
 
